@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greek Nomad Beekeeping v0.1</title>
+<style>
+:root{
+  --honey:#e8a317;--honey-d:#b56a00;--honey-l:#fdf3d7;--ink:#2b2418;--muted:#7a6a52;
+  --green:#4f8a3a;--yellow:#e0b400;--red:#c0392b;--grey:#9a9a9a;--bg:#f6efe0;--panel:#fffaf0;--line:#e4d6b8;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--honey-d);background:#fff;color:var(--ink);border-radius:6px;padding:5px 10px}
+button:hover:not(:disabled){background:var(--honey-l)}
+button.primary{background:var(--honey);border-color:var(--honey-d);color:#2b1a00;font-weight:600}
+button.primary:hover:not(:disabled){background:#f0b733}
+button.danger{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#3b2a12;color:#fdf3d7;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;color:var(--honey);letter-spacing:.5px}
+header .stat{display:flex;flex-direction:column;line-height:1.15}
+header .stat small{color:#cbb48a;font-size:11px}
+header .stat b{font-size:15px}
+.speed button{background:#5a4220;color:#fdf3d7;border-color:#8a6a3a;padding:4px 9px}
+.speed button.on{background:var(--honey);color:#2b1a00}
+.hours{width:110px;height:8px;background:#5a4220;border-radius:4px;overflow:hidden;margin-top:3px}
+.hours div{height:100%;background:var(--honey)}
+.spacer{flex:1}
+main{display:grid;grid-template-columns:290px 1fr 380px;gap:10px;padding:10px;height:calc(100vh - 58px)}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--honey-d);text-transform:uppercase;letter-spacing:.4px}
+.scroll{overflow:auto;min-height:0}
+#log{flex:1}
+#log .item{padding:4px 0 4px 8px;border-left:4px solid var(--green);margin-bottom:5px;font-size:12.5px}
+#log .item.y{border-color:var(--yellow)} #log .item.r{border-color:var(--red)} #log .item small{color:var(--muted)}
+.steps div{font-size:13px;padding:2px 0}
+.steps .done{color:var(--green);text-decoration:line-through}
+.steps .cur{font-weight:600}
+.goal{font-size:13px;margin:3px 0}
+.bar{height:7px;background:#eadfc6;border-radius:4px;overflow:hidden;margin-top:2px}
+.bar div{height:100%;background:var(--honey)}
+#apiaryWrap{position:relative;background:#cfe3a8;border-radius:12px;border:1px solid var(--line);overflow:hidden;min-height:0}
+#apiary{width:100%;height:100%;display:block}
+#apiaryTitle{position:absolute;left:12px;top:10px;background:rgba(255,250,240,.9);border-radius:8px;padding:6px 10px;font-size:13px}
+#apiaryTitle b{color:var(--honey-d)}
+.legend{position:absolute;right:10px;bottom:10px;background:rgba(255,250,240,.9);border-radius:8px;padding:6px 10px;font-size:11.5px}
+.legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px;vertical-align:-1px}
+.hive{cursor:pointer}
+.hive:hover .box{filter:brightness(1.08)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tabs button{padding:4px 8px;font-size:12.5px;border-color:var(--line)}
+.tabs button.on{background:var(--honey);border-color:var(--honey-d);font-weight:600}
+#panel{flex:1}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;margin:6px 0}
+.kv span:nth-child(odd){color:var(--muted)}
+.pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11.5px;background:#eee}
+.pill.g{background:#dcefd2;color:#2f5f20}.pill.y{background:#fbefc0;color:#7a5d00}.pill.r{background:#f6d3cf;color:#8a1f13}.pill.k{background:#ddd;color:#444}
+.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.actions button{font-size:12.5px}
+.hint{font-size:12px;color:var(--muted);margin:4px 0}
+.warn{font-size:12.5px;color:#8a1f13;background:#fbe6e3;border-radius:6px;padding:5px 8px;margin:6px 0}
+.ok{font-size:12.5px;color:#2f5f20;background:#e5f3dc;border-radius:6px;padding:5px 8px;margin:6px 0}
+.cal{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;font-size:10px;text-align:center;position:relative}
+.cal .m{color:var(--muted)}
+.cal .row{grid-column:1/13;position:relative;height:12px;background:#f1e7cf;border-radius:3px;margin-top:3px}
+.cal .row div{position:absolute;top:0;height:100%;border-radius:3px}
+.cal .now{position:absolute;top:0;bottom:0;width:2px;background:var(--red)}
+.callbl{font-size:11px;margin-top:3px;color:var(--muted)}
+.modalBg{position:fixed;inset:0;background:rgba(30,20,5,.55);display:none;align-items:center;justify-content:center;z-index:10}
+.modal{background:var(--panel);border-radius:12px;padding:18px 20px;width:min(520px,92vw);max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal h2{margin:0 0 10px;color:var(--honey-d);font-size:19px}
+input[type=range]{width:100%}
+select,input[type=number]{font:inherit;padding:3px 5px;border:1px solid var(--line);border-radius:5px}
+.frames{display:flex;gap:2px;margin:6px 0 2px}
+.frames div{flex:1;height:34px;border-radius:3px;border:1px solid #b9a37a;background:#f4e8c9;position:relative;overflow:hidden}
+.frames div i{position:absolute;left:0;right:0;bottom:0}
+.small{font-size:12px}
+.diff button{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px}
+.diff button small{display:block;color:var(--muted)}
+footer{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐝 Greek Nomad Beekeeping</h1>
+  <div class="stat"><small>Ημερομηνία</small><b id="hDate">-</b></div>
+  <div class="speed" id="speed">
+    <button data-s="0" title="Παύση (Space)">⏸</button><button data-s="1">x1</button><button data-s="2">x2</button><button data-s="4">x4</button>
+  </div>
+  <div class="stat"><small>Ώρες εργασίας σήμερα</small><b id="hHours">8 / 8</b><div class="hours"><div id="hHoursBar"></div></div></div>
+  <div class="spacer"></div>
+  <div class="stat"><small>Ταμείο</small><b id="hMoney">-</b></div>
+  <div class="stat"><small>Μήνας: έσοδα / έξοδα</small><b id="hMonth">-</b></div>
+  <div class="stat"><small>Φήμη</small><b id="hRep">-</b></div>
+  <div class="stat"><small>Επίπεδο</small><b id="hLevel">1 · Ερασιτέχνης</b></div>
+  <button id="btnMenu" style="background:#5a4220;color:#fdf3d7;border-color:#8a6a3a">☰ Μενού</button>
+</header>
+<main>
+  <div class="col">
+    <div class="card" id="guideCard"><h3>Οδηγός πρώτων βημάτων</h3><div class="steps" id="steps"></div></div>
+    <div class="card"><h3>Στόχοι επιπέδου 1</h3><div id="goals"></div></div>
+    <div class="card"><h3>Ημερολόγιο ανθοφοριών</h3><div id="cal"></div></div>
+    <div class="card scroll" id="log"><h3>Ειδοποιήσεις</h3><div id="logList"></div></div>
+  </div>
+  <div id="apiaryWrap">
+    <svg id="apiary" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="apiaryTitle">Μελισσοκομείο <b>Μαντούδι, Εύβοια</b><br><span class="small" id="apiarySub"></span></div>
+    <div class="legend">Τελευταία επιθεώρηση:<span style="background:var(--green)"></span>καλά<span style="background:var(--yellow)"></span>προσοχή<span style="background:var(--red)"></span>πρόβλημα<span style="background:var(--grey)"></span>παλιά/άγνωστη</div>
+  </div>
+  <div class="col">
+    <div class="card scroll" id="panel">
+      <div class="tabs" id="tabs"></div>
+      <div id="tabBody"></div>
+    </div>
+  </div>
+</main>
+<div class="modalBg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Greek Nomad Beekeeping v0.1 — πρωτότυπο επιπέδου 1
+   Όλα τα ονόματα πελατών είναι φανταστικά.
+   ============================================================ */
+const VERSION = "0.1";
+const SAVE_KEY = "gnb_save_v01";
+const MONTHS = ["Ιαν","Φεβ","Μαρ","Απρ","Μαΐ","Ιουν","Ιουλ","Αυγ","Σεπ","Οκτ","Νοε","Δεκ"];
+const MONTH_START = [0,31,59,90,120,151,181,212,243,273,304,334];
+const WEEKDAYS = ["Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο","Κυριακή"];
+const DAY_MS = 10000; // 1 ημέρα = 10 δευτ. σε x1
+
+const HONEY = {
+  anthon: {name:"Ανθέων", wholesale:3.25, retail:9,  color:"#f3c645", start:65,  end:140, s:1.0},
+  thymari:{name:"Θυμαρίσιο", wholesale:6.5, retail:13, color:"#d98e1c", start:161, end:201, s:0.7},
+  pefko:  {name:"Πευκόμελο", wholesale:4.25, retail:10, color:"#8a4b14", start:232, end:304, s:0.9},
+};
+const HT = Object.keys(HONEY);
+
+const DIFF = {
+  easy:  {name:"Χαλαρό", money:4000, hours:10, threat:0.5, fire:0},
+  normal:{name:"Κανονικό", money:3000, hours:8, threat:1, fire:1},
+  real:  {name:"Ρεαλιστικό", money:2500, hours:8, threat:1.4, fire:1.5},
+};
+
+const SHOP = [
+  {id:"nuc",    name:"Παραφυάδα σε κυψέλη (μελίσσι 5 πλαισίων)", price:185, hint:"Νέα κυψέλη με μελίσσι και νέα βασίλισσα."},
+  {id:"box",    name:"Άδεια κυψέλη Langstroth (με πλαίσια)", price:65, hint:"Για διάσπαση ή επανοίκηση."},
+  {id:"super",  name:"Πάτωμα (μελιτοθάλαμος) με 10 πλαίσια", price:38, hint:"Χώρος για μέλι και πρόληψη σμηνουργίας."},
+  {id:"queen",  name:"Γονιμοποιημένη βασίλισσα", price:20, hint:"Παράδοση σε 3 ημέρες."},
+  {id:"sugar",  name:"Ζάχαρη για σιρόπι (10 κιλά)", price:9, hint:"Τάισμα: αποθέματα και διέγερση ωοτοκίας."},
+  {id:"oxalic", name:"Οξαλικό οξύ (5 δόσεις)", price:10, hint:"Αποτελεσματικό χωρίς γόνο (χειμώνας)."},
+  {id:"thymol", name:"Θυμόλη (1 θεραπεία)", price:7, hint:"Μάιος–Σεπτέμβριος, 4 εβδομάδες. Μειώνει λίγο την ωοτοκία."},
+  {id:"strips", name:"Ταινίες κατά της βαρρόα (1 θεραπεία)", price:6, hint:"6 εβδομάδες. ΟΧΙ με πατώματα μελιού: κατάλοιπα!"},
+  {id:"trap",   name:"Παγίδες σφηκών για το μελισσοκομείο", price:25, hint:"Ισχύουν έως τον Δεκέμβριο."},
+  {id:"jars",   name:"Βάζα 1 κιλού με ετικέτα (24 τεμ.)", price:18, hint:"Για λαϊκή και παραγγελίες."},
+  {id:"extractor", name:"Ηλεκτρικός φυγοκεντρικός 12 πλαισίων", price:950, hint:"Εξαγωγή 4 φορές ταχύτερα.", once:true},
+];
+
+const TIPS = {
+  32: "Τέλη χειμώνα: τα αποθέματα τελειώνουν γρήγορα όταν ξεκινά ο γόνος. Έλεγξε και τάισε όσα μελίσσια είναι ελαφριά.",
+  60: "Πλησιάζει η ανοιξιάτικη ανθοφορία. Βάλε πατώματα στα δυνατά μελίσσια.",
+  95: "Περίοδος σμηνουργίας: αν δεις βασιλικά κελιά, δώσε χώρο ή κάνε διάσπαση.",
+  155: "Έρχεται το θυμάρι. Τα μελίσσια χρειάζονται χώρο στα πατώματα.",
+  205: "Μετά τον τρύγο του καλοκαιριού μέτρησε τη βαρρόα. Η θυμόλη δουλεύει ακόμη με τη ζέστη.",
+  225: "Ξεκινά η περίοδος των σφηκών και πλησιάζει το πευκόμελο.",
+  300: "Προετοιμασία χειμώνα: άφησε τουλάχιστον 15 κιλά αποθέματα και κάνε θεραπεία βαρρόα.",
+  345: "Χειμώνας χωρίς γόνο: η καλύτερη στιγμή για οξαλικό οξύ.",
+};
+const CUSTOMERS = ["Ταβέρνα «Ο Πλάτανος»","Ζαχαροπλαστείο «Γλυκιά Γωνιά»","Μπακάλικο «Του Θανάση»","Ξενώνας «Πέτρινο Σπίτι»","Φούρνος «Το Προζύμι»","Παντοπωλείο «Αγορά του Χωριού»","Καφέ «Η Αυλή»"];
+
+const ENCYCLO = [
+  ["Βασίλισσα","Η μόνη γόνιμη θηλυκή του μελισσιού. Γεννά έως 2.000 αυγά την ημέρα την άνοιξη. Μετά τα 2 χρόνια η απόδοσή της πέφτει. Αν δεν βρεις αυγά στην επιθεώρηση, το μελίσσι μπορεί να είναι ορφανό."],
+  ["Βαρρόα","Παρασιτικό άκαρι που τρέφεται από μέλισσες και γόνο. Πολλαπλασιάζεται όσο υπάρχει γόνος. Πάνω από 3% χρειάζεται θεραπεία, πάνω από 10% το μελίσσι κινδυνεύει να καταρρεύσει. Μέτρησέ τη συχνά."],
+  ["Οξαλικό οξύ","Πολύ αποτελεσματικό όταν δεν υπάρχει σφραγισμένος γόνος (χειμώνας ή μετά από σμηνουργία). Με γόνο η δράση του είναι περιορισμένη."],
+  ["Ταινίες","Δρουν 6 εβδομάδες. Δεν μπαίνουν όταν υπάρχουν πατώματα με μέλι για πώληση, γιατί αφήνουν κατάλοιπα. Μέλι με κατάλοιπα απορρίπτεται στη χονδρική."],
+  ["Σμηνουργία","Φυσικός πολλαπλασιασμός: η παλιά βασίλισσα φεύγει με περίπου τις μισές μέλισσες. Συμβαίνει κυρίως την άνοιξη όταν το μελίσσι στριμώχνεται. Πρόληψη: πάτωμα (χώρος), διάσπαση, νέα βασίλισσα."],
+  ["Αμερικανική σηψιγονία","Βακτηριακή ασθένεια του γόνου, πολύ μεταδοτική μέσω λεηλασίας και εξοπλισμού. Συμπτώματα: διάσπαρτος γόνος, βουλιαγμένα και τρυπημένα καπάκια. Δεν θεραπεύεται: το μελίσσι και το υλικό καταστρέφονται με κάψιμο."],
+  ["Σφήκες","Το καλοκαίρι και το φθινόπωρο επιτίθενται στα αδύναμα μελίσσια. Βοηθούν οι παγίδες και η στένωση της εισόδου."],
+  ["Τρύγος","Παίρνουμε μέλι από τα πατώματα. Άφησε αρκετά αποθέματα στη γονοφωλιά (περίπου 15 κιλά) για τον χειμώνα, αλλιώς θα χρειαστεί τάισμα."],
+  ["Ανθοφορίες","Στο Μαντούδι Ευβοίας: ανθέων την άνοιξη, λίγο θυμάρι αρχές καλοκαιριού, πευκόμελο από τα τέλη Αυγούστου έως τον Οκτώβριο. Κάθε χρονιά είναι διαφορετική."],
+  ["Μητρώο και ασφάλιση","Οι κυψέλες που δηλώνεις στο μητρώο καλύπτονται για φυσικές καταστροφές και ορισμένα νοσήματα (στο παιχνίδι: 59 € ανά μελίσσι + 32 € ανά κυψέλη, μονώροφες 60%). Παίρνουν και ετήσια ενίσχυση 5 € ανά κυψέλη τον Νοέμβριο."],
+];
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rnd = (a=0,b=1) => a + Math.random()*(b-a);
+const chance = p => Math.random() < p;
+const fmt = (v,d=0) => v.toLocaleString("el-GR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur = v => fmt(v, Math.abs(v)<100 && v%1!==0 ? 2 : 0) + " €";
+const kg = v => fmt(v,1) + " κ.";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+/* ---------------- state ---------------- */
+let G = null;
+let ui = {tab:"hive", sel:null};
+
+function newHive(id, opts={}){
+  return {
+    id, name:"Κυψέλη " + id, alive:true,
+    strength: opts.strength ?? rnd(6,10), brood: opts.brood ?? rnd(2,4), stores: opts.stores ?? rnd(6,10),
+    supers: 0, superHoney: {anthon:0,thymari:0,pefko:0}, superCont: false,
+    varroa: opts.varroa ?? rnd(0.8,2.2),
+    queen: {present:true, age: opts.qage ?? Math.floor(rnd(150,600)), q: opts.q ?? rnd(0.85,1.1), virginDays:0, droneLayer:false},
+    queenlessDays:0, afb:0, entrance:false, treat:null, honeyBound:false, swarmCells:0,
+    known:null, varroaKnown:null, afbTest:null, registered: opts.registered ?? true,
+  };
+}
+
+function newGame(diff){
+  const D = DIFF[diff];
+  G = {
+    v: VERSION, diff, day:0, speed:0, hoursLeft:D.hours, money:D.money, rep:10,
+    hives: [], nextId:1,
+    inv: {box:0, super:5, queen:0, sugar:0, oxalic:0, thymol:0, strips:0, jars:0},
+    extractor: "manual", trapUntil:-1,
+    unext: {anthon:0,thymari:0,pefko:0}, unextCont:{anthon:0,thymari:0,pefko:0},
+    honey: {anthon:0,thymari:0,pefko:0}, honeyCont:{anthon:0,thymari:0,pefko:0},
+    jarsFull: {anthon:0,thymari:0,pefko:0}, jarsCont:{anthon:0,thymari:0,pefko:0}, wax:0,
+    totalExtracted:0, priceMult:{anthon:1,thymari:1,pefko:1}, importShock:0,
+    yearMult: yearMults(), orders:[], nextOrder: 25, pending:[], ledger:{}, log:[],
+    steps:{}, level:1, levelDone:false, winterCheck:null, registeredCount:0, wasp:0,
+    fire:null, stats:{swarms:0, deaths:0, jarsSold:0},
+  };
+  for(let i=0;i<5;i++){ const h=newHive(G.nextId++); G.hives.push(h); }
+  G.registeredCount = 5;
+  addLog("Καλώς ήρθες! Ξεκινάς με 5 κυψέλες στο Μαντούδι Ευβοίας, 1 Μαρτίου. Ο χρόνος είναι σε παύση: ακολούθησε τον οδηγό αριστερά.", "g");
+  ui.sel = G.hives[0].id;
+  save();
+}
+function yearMults(){ return {anthon:rnd(0.6,1.3), thymari:rnd(0.5,1.3), pefko:rnd(0.4,1.4)}; }
+
+/* ---------------- time ---------------- */
+const doyOf = d => (d + 59) % 365;
+const yearOf = d => Math.floor((d + 59) / 365) + 1;
+function monthOf(doy){ let m=0; for(let i=0;i<12;i++) if(doy>=MONTH_START[i]) m=i; return m; }
+function dateStr(d){ const doy=doyOf(d), m=monthOf(doy); return `${doy-MONTH_START[m]+1} ${MONTHS[m]}, Έτος ${yearOf(d)} · ${WEEKDAYS[d%7]}`; }
+const isWinter = doy => doy>=334 || doy<45;
+function layFactor(doy){
+  const t=[0.1,0.35,0.8,1,1,0.8,0.5,0.5,0.6,0.5,0.25,0.1]; return t[monthOf(doy)];
+}
+function flowOf(type, doy){
+  const f=HONEY[type]; if(doy<f.start||doy>f.end) return 0;
+  return f.s*Math.sin(Math.PI*(doy-f.start)/(f.end-f.start));
+}
+const monthKey = d => `${yearOf(d)}-${String(monthOf(doyOf(d))+1).padStart(2,"0")}`;
+
+function money(delta, label){
+  G.money += delta;
+  const k=monthKey(G.day); G.ledger[k] ||= {inc:0,exp:0,items:{}};
+  if(delta>=0) G.ledger[k].inc+=delta; else G.ledger[k].exp+=-delta;
+  G.ledger[k].items[label]=(G.ledger[k].items[label]||0)+delta;
+}
+function useHours(h){ if(G.hoursLeft+1e-9<h){ toast("Δεν φτάνουν οι ώρες εργασίας σήμερα. Περίμενε την επόμενη ημέρα."); return false;} G.hoursLeft-=h; return true; }
+
+/* ---------------- daily simulation ---------------- */
+function simDay(){
+  const D=DIFF[G.diff]; const doy=doyOf(G.day);
+  const flows={}; let flowTot=0;
+  for(const t of HT){ flows[t]=flowOf(t,doy)*G.yearMult[t]*rnd(0.7,1.3); flowTot+=flows[t]; }
+  // wasps
+  G.wasp = (doy>=213 && doy<=305) ? clamp(G.wasp+0.02,0,1) : clamp(G.wasp-0.03,0,1);
+  const trap = G.day<=G.trapUntil;
+  for(const h of G.hives){ if(h.alive) simHive(h, doy, flows, flowTot, D, trap); }
+  // AFB spread from live infected hives
+  const inf=G.hives.filter(h=>h.alive&&h.afb>0.3).length;
+  if(inf) for(const h of G.hives) if(h.alive&&h.afb===0&&chance(0.002*inf*D.threat)) h.afb=0.05;
+  // pending deliveries/payments
+  for(const p of G.pending.slice()){
+    if(p.day<=G.day){
+      G.pending.splice(G.pending.indexOf(p),1);
+      if(p.kind==="queen"){ G.inv.queen+=p.n; addLog(`Παραδόθηκαν ${p.n} βασίλισσες.`,"g"); }
+      if(p.kind==="pay"){ money(p.amount,p.label); addLog(`${p.label}: πιστώθηκαν ${eur(p.amount)}.`,"g"); }
+      if(p.kind==="test"){ const h=G.hives.find(x=>x.id===p.hive); if(h){ h.afbTest = h.afb>0.1?"pos":"neg"; addLog(`Αποτέλεσμα εργαστηρίου για ${h.name}: ${h.afbTest==="pos"?"ΘΕΤΙΚΟ σε αμερικανική σηψιγονία":"αρνητικό"}.`, h.afbTest==="pos"?"r":"g", h.afbTest==="pos"); } }
+    }
+  }
+  // fire season
+  if(!G.fire && doy>=182 && doy<=273 && chance(0.0016*D.fire)) startFire();
+  else if(G.fire && G.fire.day<G.day) resolveFire(false);
+  // market prices monthly
+  if(doy===MONTH_START[monthOf(doy)]) monthlyTick(doy);
+  // orders
+  if(G.day>=G.nextOrder){ newOrder(); G.nextOrder=G.day+Math.floor(rnd(14,30)); }
+  for(const o of G.orders.slice()) if(o.accepted && o.deadline<G.day){ G.orders.splice(G.orders.indexOf(o),1); G.rep=clamp(G.rep-8,0,100); addLog(`Δεν παρέδωσες την παραγγελία του πελάτη «${o.who}». Η φήμη σου μειώθηκε.`,"y"); }
+  else if(!o.accepted && o.expire<G.day) G.orders.splice(G.orders.indexOf(o),1);
+  // year start events
+  if(doy===0){ G.yearMult=yearMults(); addLog("Νέο έτος. Θυμήσου να ενημερώσεις τη δήλωση κυψελών στο μητρώο.","y"); }
+  if(doy===59 && G.day>0) checkWinter();
+  if(doy===319) payHiveAid();
+  const tip = TIPS[doy]; if(tip) addLog("Συμβουλή: "+tip, "y");
+  G.hoursLeft = D.hours;
+  G.day++;
+  checkSteps(); checkGoals();
+  if(G.day%7===0) save();
+}
+
+function simHive(h, doy, flows, flowTot, D, trap){
+  const winter=isWinter(doy);
+  // queen
+  const q=h.queen;
+  if(q.present){ q.age++; if(q.age>730) q.q*=0.9995; if(q.age>1100 && chance(0.002)){ q.present=false; addLog(`Η βασίλισσα της ${h.name} πέθανε (μεγάλη ηλικία).`,"y"); } }
+  else if(q.virginDays>0){ q.virginDays--; if(q.virginDays===0){ if(chance(winter?0.2:0.9)){ q.present=true; q.age=0; q.q=rnd(0.75,1.1); } } }
+  if(!q.present){ h.queenlessDays++; if(h.queenlessDays>35 && q.virginDays===0) q.droneLayer=true; } else { h.queenlessDays=0; q.droneLayer=false; }
+  // treatment
+  let layMod=1;
+  if(h.treat){
+    h.treat.days--;
+    if(h.treat.kind==="strips"){ h.varroa*=0.94; if(h.supers>0 && totalSuper(h)>0) h.superCont=true; }
+    if(h.treat.kind==="thymol"){ h.varroa*=0.95; layMod=0.8; }
+    if(h.treat.days<=0) h.treat=null;
+  }
+  // brood & strength
+  const fed = h.stores>1 ? 1 : 0.25;
+  const vPen = 1 - clamp((h.varroa-5)*0.04, 0, 0.6);
+  const targetBrood = q.present ? Math.min(10, h.strength*0.6)*layFactor(doy)*q.q*fed*vPen*layMod : 0;
+  h.brood += (targetBrood - h.brood)*0.1;
+  let mort = winter ? 0.004 : (doy>=274 ? 0.01 : 0.018);
+  mort += Math.max(0, h.varroa-5)*0.0025;
+  if(h.afb>0.6) mort += 0.02;
+  h.strength += h.brood*0.06 - h.strength*mort;
+  // varroa
+  h.varroa *= 1 + 0.008*(h.brood>1?1:0.15)*D.threat;
+  h.varroa = clamp(h.varroa + 0.002, 0, 40);
+  // AFB
+  if(h.afb===0 && chance(0.00012*D.threat)) h.afb=0.05;
+  if(h.afb>0) h.afb=Math.min(1, h.afb+0.006);
+  // nectar & consumption
+  const cap = 10*(1+h.supers);
+  const forage = h.strength*0.08;
+  h.honeyBound=false;
+  for(const t of HT){
+    let inc = flows[t]*forage;
+    if(inc<=0) continue;
+    const toStores = Math.min(inc, Math.max(0, 20-h.stores)); h.stores+=toStores; inc-=toStores;
+    const space = h.supers*18 - totalSuper(h);
+    const toSup = Math.min(inc, Math.max(0,space)); h.superHoney[t]+=toSup; inc-=toSup;
+    if(inc>0.05) h.honeyBound=true;
+  }
+  let cons = winter ? 0.05 + h.strength*0.003 + h.brood*0.02 : 0.04 + h.strength*0.006 + h.brood*0.025;
+  if(h.stores>=cons) h.stores-=cons; else { cons-=h.stores; h.stores=0; const ts=totalSuper(h); if(ts>0){ const take=Math.min(ts,cons); for(const t of HT) h.superHoney[t]-=h.superHoney[t]/ts*take; cons-=take; } if(cons>0.01) h.strength*=0.95; }
+  // wasps
+  if(G.wasp>0){
+    const k=(trap?0.4:1)*D.threat*G.wasp;
+    h.strength*=1-0.002*k;
+    if(h.strength<8 && !h.entrance){ h.strength-=0.06*k; h.stores=Math.max(0,h.stores-0.12*k); }
+  }
+  // swarming
+  h.swarmCells = 0;
+  if(doy>=75 && doy<=160 && q.present && h.strength>10 && (h.strength>cap*0.85 || h.honeyBound)){
+    h.swarmCells = 1;
+    const p = 0.018*(q.age>540?1.5:1);
+    if(chance(p)){
+      h.strength*=0.45; q.present=false; q.virginDays=18; G.stats.swarms++;
+      addLog(`Σμηνουργία! Η ${h.name} έχασε περίπου τις μισές μέλισσες. Θα αποκτήσει νέα βασίλισσα σε περίπου 3 εβδομάδες.`,"y",true);
+    }
+  }
+  h.strength = clamp(h.strength, 0, 25);
+  h.brood = clamp(h.brood, 0, 10);
+  // death
+  if(h.strength<1.2 || h.afb>=1){
+    const cause = h.afb>=1 ? "αμερικανική σηψιγονία" : h.varroa>10 ? "βαρρόα" : h.stores<=0.1 ? "πείνα" : !q.present ? "ορφάνια" : "αδυναμία";
+    h.alive=false; G.stats.deaths++;
+    addLog(`Το μελίσσι της ${h.name} χάθηκε (αιτία: ${cause}).`,"r",true);
+    if(h.afb>0.3){ for(const o of G.hives) if(o.alive&&o.afb===0&&chance(0.3)) o.afb=0.05; addLog("Οι μέλισσες λεηλάτησαν το νεκρό μελίσσι. Υπάρχει κίνδυνος μετάδοσης ασθένειας.","y"); }
+  }
+}
+const totalSuper = h => HT.reduce((s,t)=>s+h.superHoney[t],0);
+
+function monthlyTick(doy){
+  money(-30,"Καύσιμα και μετακινήσεις");
+  if(G.importShock>0) G.importShock--;
+  else if(chance(0.06)){ G.importShock=2; addLog("Φθηνό εισαγόμενο μέλι πιέζει τις τιμές χονδρικής για τους επόμενους 2 μήνες.","y"); }
+  for(const t of HT) G.priceMult[t]=clamp(G.priceMult[t]*rnd(0.95,1.05) + (1-G.priceMult[t])*0.1, 0.75, 1.3);
+}
+function wholesalePrice(t){ return HONEY[t].wholesale*G.priceMult[t]*(G.importShock>0?0.85:1)*(G.yearMult[t]<0.8?1.08:1); }
+
+function newOrder(){
+  const t = HT[Math.floor(Math.random()*3)];
+  const n = Math.floor(rnd(8,30));
+  const price = +(HONEY[t].retail*rnd(0.9,1.15)).toFixed(2);
+  G.orders.push({id:Date.now()+Math.random(), who:CUSTOMERS[Math.floor(Math.random()*CUSTOMERS.length)], type:t, n, price, deadline:G.day+Math.floor(rnd(12,22)), expire:G.day+7, accepted:false});
+  addLog("Νέα παραγγελία πελάτη στην καρτέλα Πωλήσεις.","g");
+}
+
+function payHiveAid(){
+  const n = Math.min(G.registeredCount, G.hives.filter(h=>h.alive).length);
+  if(n>0){ money(n*5,"Ενίσχυση ανά κυψέλη"); addLog(`Ετήσια ενίσχυση ανά δηλωμένη κυψέλη: ${n} × 5 € = ${eur(n*5)}.`,"g"); }
+}
+
+function startFire(){
+  G.fire={day:G.day+1}; G.speed=0;
+  addLog("Πυρκαγιά σε απόσταση 10 χλμ από το μελισσοκομείο!","r");
+  openModal(`<h2>🔥 Πυρκαγιά κοντά στο μελισσοκομείο</h2>
+  <p>Η πυροσβεστική ενημερώνει για πυρκαγιά 10 χλμ μακριά. Ο άνεμος μπορεί να τη φέρει προς τις κυψέλες σου.</p>
+  <p><b>Επιλογές:</b></p>
+  <div class="actions" style="flex-direction:column">
+    <button class="primary" onclick="resolveFire(true)">Μετακίνησε προσωρινά τις κυψέλες (130 €, όλες οι ώρες της ημέρας, λίγο στρες στα μελίσσια)</button>
+    <button onclick="closeModal();addLog('Αποφάσισες να μείνεις και να περιμένεις.','y')">Περίμενε και ρίσκαρε</button>
+  </div>`);
+}
+function resolveFire(moved){
+  closeModal();
+  const D=DIFF[G.diff];
+  if(moved){
+    money(-130,"Επείγουσα μετακίνηση"); G.hoursLeft=0;
+    G.hives.forEach(h=>{ if(h.alive) h.strength*=0.92; });
+    addLog("Μετέφερες τις κυψέλες σε ασφαλές σημείο και τις επέστρεψες όταν έσβησε η φωτιά.","g");
+  } else if(chance(0.4)){
+    let lost=0, comp=0; const burnt=[];
+    for(const h of G.hives){ if(!h.alive) continue; if(chance(0.7)){ burnt.push(h.id); lost++; G.stats.deaths++;
+      if(h.registered){ comp += (59+32)*(h.supers>0?1:0.6); G.registeredCount=Math.max(0,G.registeredCount-1); } } }
+    G.hives = G.hives.filter(h=>!burnt.includes(h.id));
+    if(!G.hives.find(h=>h.id===ui.sel)) ui.sel=G.hives[0]?.id??null;
+    addLog(`Η φωτιά έφτασε στο μελισσοκομείο. Κάηκαν ${lost} μελίσσια.`,"r",true);
+    if(comp>0){ G.pending.push({kind:"pay",day:G.day+60,amount:Math.round(comp),label:"Αποζημίωση ασφάλισης (πυρκαγιά)"}); addLog(`Υποβλήθηκε αίτηση αποζημίωσης για τις δηλωμένες κυψέλες: περίπου ${eur(Math.round(comp))} σε 2 μήνες.`,"y"); }
+    else addLog("Οι κυψέλες δεν ήταν δηλωμένες στο μητρώο: δεν υπάρχει αποζημίωση.","r");
+  } else addLog("Η πυρκαγιά έσβησε χωρίς να φτάσει στο μελισσοκομείο.","g");
+  G.fire=null; render();
+}
+
+/* ---------------- goals & steps ---------------- */
+const STEPS = [
+  ["inspect1","Κάνε κλικ σε μια κυψέλη και πάτησε «Επιθεώρηση»."],
+  ["inspectAll","Επιθεώρησε και τις 5 κυψέλες."],
+  ["varroa","Μέτρησε τη βαρρόα σε μια κυψέλη."],
+  ["super","Πρόσθεσε πάτωμα σε μια δυνατή κυψέλη πριν την ανθοφορία."],
+  ["time","Βάλε τον χρόνο σε κίνηση (x1, x2 ή x4)."],
+  ["harvest","Όταν γεμίσουν τα πατώματα, κάνε τρύγο."],
+  ["extract","Εξήγαγε το μέλι στην καρτέλα Αποθήκη."],
+  ["sell","Πούλησε μέλι (χονδρική, λαϊκή ή παραγγελία)."],
+];
+function step(id){ if(!G.steps[id]){ G.steps[id]=true; renderSide(); } }
+function checkSteps(){
+  if(G.hives.filter(h=>h.known && h.known.day>=0).length>=5) step("inspectAll");
+}
+function checkGoals(){
+  if(G.levelDone) return;
+  if(G.totalExtracted>=100 && G.winterCheck===true){
+    G.levelDone=true; G.speed=0;
+    openModal(`<h2>🎉 Ολοκλήρωσες το επίπεδο 1!</h2><p>Πέρασες τον πρώτο χειμώνα και παρήγαγες πάνω από 100 κιλά μέλι. Είσαι πλέον <b>ημι-επαγγελματίας μελισσοκόμος</b>.</p>
+    <p>Το επίπεδο 2 (χάρτης Ελλάδας, νομαδικές μετακινήσεις, παραπροϊόντα) έρχεται στην έκδοση 0.2. Μέχρι τότε μπορείς να συνεχίσεις ελεύθερα.</p><div class="actions"><button class="primary" onclick="closeModal()">Συνέχεια</button></div>`);
+    G.level=2; addLog("Επίπεδο 1 ολοκληρώθηκε!","g");
+  }
+}
+function checkWinter(){
+  const alive=G.hives.filter(h=>h.alive).length;
+  if(G.winterCheck!==true){
+    if(alive>=5){ G.winterCheck=true; addLog(`Πέρασες τον χειμώνα με ${alive} ζωντανά μελίσσια!`,"g",true); }
+    else addLog(`Πέρασες τον χειμώνα με μόνο ${alive} ζωντανά μελίσσια. Ο στόχος (5) θα ελεγχθεί ξανά τον επόμενο Μάρτιο.`,"y",true);
+  }
+}
+
+/* ---------------- player actions ---------------- */
+function hiveById(id){ return G.hives.find(h=>h.id===id); }
+function snapshot(h){
+  const winter=isWinter(doyOf(G.day));
+  const symptoms=[];
+  if(h.afb>0.25) symptoms.push("διάσπαρτος γόνος και βουλιαγμένα, τρυπημένα καπάκια");
+  if(h.varroa>6) symptoms.push("ορατά ακάρεα και μέλισσες με παραμορφωμένα φτερά");
+  if(h.swarmCells) symptoms.push("βασιλικά κελιά σμηνουργίας");
+  if(!h.queen.present) symptoms.push(h.queen.virginDays>0 ? "δεν βρέθηκαν αυγά (πιθανώς παρθένα βασίλισσα)" : "δεν βρέθηκαν αυγά: πιθανή ορφάνια");
+  if(h.queen.droneLayer) symptoms.push("κηφηνόγονος σε κελιά εργατριών");
+  if(h.honeyBound) symptoms.push("δεν υπάρχει χώρος για νέκταρ");
+  h.known={day:G.day, strength:h.strength, brood:h.brood, stores:h.stores, sup:totalSuper(h), queen:h.queen.present, symptoms, winterDisturb:winter};
+}
+function actInspect(id){
+  const h=hiveById(id); if(!h||!h.alive) return; if(!useHours(0.4)) return;
+  if(isWinter(doyOf(G.day))){ h.strength*=0.97; addLog(`Άνοιξες την ${h.name} μέσα στον χειμώνα: το μελίσσι κρύωσε λίγο.`,"y"); }
+  snapshot(h); step("inspect1"); render();
+}
+function actVarroa(id){ const h=hiveById(id); if(!h||!h.alive) return; if(!useHours(0.3)) return; h.varroaKnown={day:G.day, v:clamp(h.varroa+rnd(-0.5,0.5),0,40)}; step("varroa"); render(); }
+function actSuper(id){ const h=hiveById(id); if(!h||!h.alive) return; if(G.inv.super<1){ toast("Δεν έχεις πατώματα στην αποθήκη. Αγόρασε από το Κατάστημα."); return;} if(h.supers>=3){ toast("Μέγιστο 3 πατώματα σε αυτή την έκδοση."); return;} if(!useHours(0.2)) return; G.inv.super--; h.supers++; if(h.known) h.known.strengthCapNote=true; step("super"); render(); }
+function actRemoveSuper(id){ const h=hiveById(id); if(!h||h.supers<1) return; if(totalSuper(h)>0.5){ toast("Το πάτωμα έχει μέλι. Κάνε πρώτα τρύγο."); return;} if(!useHours(0.2)) return; h.supers--; G.inv.super++; if(h.supers===0) h.superCont=false; render(); }
+function actFeed(id){ const h=hiveById(id); if(!h||!h.alive) return; if(G.inv.sugar<5){ toast("Χρειάζεσαι τουλάχιστον 5 κιλά ζάχαρη (Κατάστημα)."); return;} if(!useHours(0.2)) return; G.inv.sugar-=5; h.stores+=3.5; h.brood=Math.min(10,h.brood+0.3); if(h.supers>0 && totalSuper(h)>0) { addLog(`Τάισες την ${h.name} με πατώματα μελιού πάνω: μέρος του σιροπιού μπορεί να καταλήξει στο μέλι.`,"y"); } render(); }
+function actTreat(id, kind){
+  const h=hiveById(id); if(!h||!h.alive) return; if(G.inv[kind]<1){ toast("Δεν έχεις αυτή τη θεραπεία. Αγόρασε από το Κατάστημα."); return; }
+  if(h.treat){ toast("Η κυψέλη έχει ήδη ενεργή θεραπεία."); return; }
+  const doy=doyOf(G.day);
+  if(kind==="thymol" && (doy<120||doy>273)){ toast("Η θυμόλη δουλεύει μόνο με ζέστη (Μάιος–Σεπτέμβριος)."); return; }
+  if(!useHours(0.25)) return; G.inv[kind]--;
+  if(kind==="oxalic"){ const eff = h.brood<1.5 ? 0.9 : 0.45; h.varroa*=1-eff; addLog(`Οξαλικό στην ${h.name}: ${h.brood<1.5?"πολύ καλή δράση (λίγος γόνος)":"μέτρια δράση λόγω γόνου"}.`,"g"); }
+  if(kind==="thymol") h.treat={kind, days:28};
+  if(kind==="strips"){ h.treat={kind, days:42}; if(h.supers>0 && totalSuper(h)>0){ h.superCont=true; addLog(`Προσοχή: έβαλες ταινίες στην ${h.name} με μέλι στα πατώματα. Το μέλι θα έχει κατάλοιπα.`,"r"); } }
+  render();
+}
+function actEntrance(id){ const h=hiveById(id); if(!h||!h.alive) return; h.entrance=!h.entrance; render(); }
+function actQueen(id){
+  const h=hiveById(id); if(!h||!h.alive) return; if(G.inv.queen<1){ toast("Δεν έχεις βασίλισσα. Παράγγειλε από το Κατάστημα."); return; }
+  if(!useHours(0.5)) return; G.inv.queen--;
+  const ok = chance(h.queen.droneLayer?0.3:0.85);
+  if(ok){ h.queen={present:true, age:0, q:rnd(0.95,1.15), virginDays:0, droneLayer:false}; addLog(`Η νέα βασίλισσα έγινε δεκτή στην ${h.name}.`,"g"); }
+  else addLog(`Οι μέλισσες της ${h.name} σκότωσαν τη νέα βασίλισσα${h.queen.droneLayer?" (το μελίσσι έχει κηφηνοτόκες εργάτριες)":""}.`,"y");
+  render();
+}
+function actSplit(id){
+  const h=hiveById(id); if(!h||!h.alive) return;
+  if(G.inv.box<1){ toast("Χρειάζεσαι μια άδεια κυψέλη (Κατάστημα)."); return; }
+  if(h.strength<10){ toast("Το μελίσσι είναι πολύ αδύναμο για διάσπαση (χρειάζεται 10+ πλαίσια)."); return; }
+  if(!useHours(1)) return; G.inv.box--;
+  const n=newHive(G.nextId++, {strength:h.strength*0.4, brood:h.brood*0.4, stores:Math.min(h.stores*0.4,6), varroa:h.varroa, registered:false});
+  h.strength*=0.6; h.brood*=0.6; h.stores-=n.stores;
+  if(G.inv.queen>0){ G.inv.queen--; n.queen={present:true,age:0,q:rnd(0.95,1.15),virginDays:0,droneLayer:false}; }
+  else { n.queen={present:false,age:0,q:1,virginDays:28,droneLayer:false}; }
+  if(h.afb>0.1) n.afb=0.05;
+  G.hives.push(n); addLog(`Διάσπαση: δημιουργήθηκε η ${n.name}${n.queen.present?" με αγορασμένη βασίλισσα":" (θα μεγαλώσει δική της βασίλισσα σε περίπου 4 εβδομάδες)"}. Θυμήσου να τη δηλώσεις στο μητρώο.`,"g");
+  ui.sel=n.id; render();
+}
+function actTest(id){ const h=hiveById(id); if(!h) return; if(G.money<35){ toast("Δεν φτάνουν τα χρήματα."); return;} money(-35,"Εργαστηριακή ανάλυση"); h.afbTest="wait"; G.pending.push({kind:"test",day:G.day+5,hive:id}); addLog(`Στάλθηκε δείγμα γόνου από την ${h.name} στο εργαστήριο. Αποτέλεσμα σε 5 ημέρες.`,"g"); render(); }
+function actBurn(id){
+  const h=hiveById(id); if(!h) return;
+  openModal(`<h2>Κάψιμο μελισσιού</h2><p>Θα καταστραφούν οριστικά το μελίσσι, η κυψέλη και τα πατώματά της (${h.supers}). Αυτό είναι το σωστό μέτρο για την αμερικανική σηψιγονία, ώστε να μη μολυνθούν τα υπόλοιπα μελίσσια.</p>
+  ${h.registered?`<p class="ok">Η κυψέλη είναι δηλωμένη: αν επιβεβαιωθεί η ασθένεια, θα πάρεις αποζημίωση σε περίπου 2 μήνες.</p>`:`<p class="warn">Η κυψέλη δεν είναι δηλωμένη στο μητρώο: δεν υπάρχει αποζημίωση.</p>`}
+  <div class="actions"><button class="danger" onclick="doBurn(${id})">Κάψιμο</button><button onclick="closeModal()">Άκυρο</button></div>`);
+}
+function doBurn(id){
+  closeModal(); const h=hiveById(id); if(!h) return; if(!useHours(1)) return;
+  const infected = h.afb>0.1;
+  G.hives=G.hives.filter(x=>x.id!==id);
+  if(h.registered){ G.registeredCount=Math.max(0,G.registeredCount-1); if(infected){ const amt=Math.round((59+32)*(h.supers>0?1:0.6)); G.pending.push({kind:"pay",day:G.day+60,amount:amt,label:"Αποζημίωση ασφάλισης (σηψιγονία)"}); } }
+  addLog(`Κάηκε η ${h.name}.${infected?" Η ασθένεια σταμάτησε να απειλεί το μελίσσι αυτό.":" Δεν υπήρχε τελικά ασθένεια."}`, infected?"g":"y");
+  if(!infected) G.rep=clamp(G.rep-2,0,100);
+  ui.sel = G.hives[0]?.id ?? null; render();
+}
+function actRepopulate(id){
+  const h=hiveById(id); if(!h||h.alive) return;
+  openModal(`<h2>Νεκρό μελίσσι</h2><p>Η κυψέλη είναι άδεια. Μπορείς να την καθαρίσεις και να την επιστρέψεις στην αποθήκη, ή να βάλεις μέσα νέο μελίσσι (παραφυάδα 120 €).</p>
+   ${h.afb>0.3?`<p class="warn">Το μελίσσι πέθανε από αμερικανική σηψιγονία: το υλικό πρέπει να καεί.</p>`:""}
+   <div class="actions">${h.afb>0.3?`<button class="danger" onclick="doBurn(${id})">Κάψιμο υλικού</button>`:`<button onclick="doClean(${id})">Καθαρισμός (η κυψέλη στην αποθήκη)</button><button class="primary" onclick="doRepop(${id})">Νέο μελίσσι (120 €)</button>`}<button onclick="closeModal()">Άκυρο</button></div>`);
+}
+function doClean(id){ closeModal(); const h=hiveById(id); if(!useHours(0.5)) return; G.hives=G.hives.filter(x=>x.id!==id); G.inv.box++; G.inv.super+=h.supers; if(h.registered) G.registeredCount=Math.max(0,G.registeredCount-1); const hon=totalSuper(h); if(hon>0) for(const t of HT) G.unext[t]+=h.superHoney[t]*0.7; ui.sel=G.hives[0]?.id??null; render(); }
+function doRepop(id){ closeModal(); const h=hiveById(id); if(G.money<120){ toast("Δεν φτάνουν τα χρήματα."); return;} if(!useHours(0.5)) return; money(-120,"Αγορά μελισσιού"); const n=newHive(h.id,{strength:5,brood:2.5,stores:4,varroa:1,qage:0,q:rnd(0.95,1.1),registered:h.registered}); n.supers=h.supers; n.superHoney=h.superHoney; n.name=h.name; Object.assign(h,n); render(); }
+
+function openHarvest(id){
+  const h=hiveById(id); if(!h||!h.alive) return;
+  const sup=totalSuper(h);
+  openModal(`<h2>Τρύγος: ${h.name}</h2>
+  <div class="kv"><span>Μέλι στα πατώματα</span><b>${kg(sup)}</b><span>Αποθέματα γονοφωλιάς</span><b>${kg(h.stores)}</b></div>
+  ${h.superCont?`<p class="warn">Το μέλι των πατωμάτων έχει κατάλοιπα θεραπείας. Δεν θα γίνει δεκτό στη χονδρική.</p>`:""}
+  <label>Από τα πατώματα: <b id="hvA">100%</b></label><input type="range" id="hvSup" min="0" max="100" value="100" oninput="hvUpd(${id})">
+  <label>Από τη γονοφωλιά: <b id="hvB">0 κ.</b></label><input type="range" id="hvSt" min="0" max="${Math.floor(h.stores)}" value="0" oninput="hvUpd(${id})">
+  <p class="hint">Για να περάσει τον χειμώνα ένα μελίσσι χρειάζεται περίπου 15 κιλά αποθέματα στη γονοφωλιά (αλλιώς τάισμα).</p>
+  <div id="hvWarn"></div>
+  <div class="actions"><button class="primary" onclick="doHarvest(${id})">Τρύγος (0,5 ώρα)</button><button onclick="closeModal()">Άκυρο</button></div>`);
+  hvUpd(id);
+}
+function hvUpd(id){ const h=hiveById(id); const a=+$("hvSup").value, b=+$("hvSt").value; $("hvA").textContent=`${a}% (${kg(totalSuper(h)*a/100)})`; $("hvB").textContent=kg(b);
+  const left=h.stores-b, doy=doyOf(G.day); $("hvWarn").innerHTML = (left<15 && doy>230) ? `<p class="warn">Θα μείνουν μόνο ${kg(left)} για τον χειμώνα.</p>` : ""; }
+function doHarvest(id){
+  const h=hiveById(id); const a=+$("hvSup").value/100, b=+$("hvSt").value; if(a===0&&b===0){ closeModal(); return; }
+  if(!useHours(0.5)) return; closeModal();
+  const target = h.superCont ? G.unextCont : G.unext; let tot=0;
+  for(const t of HT){ const x=h.superHoney[t]*a; h.superHoney[t]-=x; target[t]+=x; tot+=x; }
+  if(b>0){ // brood-box honey: assign to current/most recent flow type
+    const doy=doyOf(G.day); const t = doy>=232?"pefko":doy>=161?"thymari":"anthon"; G.unext[t]+=b; h.stores-=b; tot+=b; }
+  if(totalSuper(h)<0.1) h.superCont=false;
+  addLog(`Τρύγησες ${kg(tot)} από την ${h.name}. Το μέλι περιμένει εξαγωγή στην Αποθήκη.`,"g");
+  step("harvest"); render();
+}
+function actExtract(){
+  const rate = G.extractor==="manual" ? 25 : 100;
+  const total = HT.reduce((s,t)=>s+G.unext[t]+G.unextCont[t],0); if(total<0.1) return;
+  const hours = Math.min(G.hoursLeft, total/rate); if(hours<0.1){ toast("Δεν έχεις ώρες σήμερα."); return; }
+  const amount = hours*rate; let done=0;
+  for(const [src,dst] of [[G.unext,G.honey],[G.unextCont,G.honeyCont]]) for(const t of HT){ const x=Math.min(src[t], amount-done); if(x<=0) continue; src[t]-=x; dst[t]+=x; done+=x; }
+  G.hoursLeft-=hours; G.totalExtracted+=done; G.wax+=done*0.015;
+  addLog(`Εξήγαγες ${kg(done)} μέλι σε ${fmt(hours,1)} ώρες.`,"g"); step("extract"); render();
+}
+function actBottle(){
+  const t=$("btType").value, n=+$("btN").value, cont=$("btCont").checked; const src=cont?G.honeyCont:G.honey, dst=cont?G.jarsCont:G.jarsFull;
+  if(n<1) return; if(G.inv.jars<n){ toast("Δεν έχεις αρκετά άδεια βάζα."); return;} if(src[t]<n){ toast("Δεν υπάρχει αρκετό μέλι αυτής της ποικιλίας."); return;}
+  if(!useHours(n/40)) return; G.inv.jars-=n; src[t]-=n; dst[t]+=n; render();
+}
+function actWholesale(t){
+  const q=+$("ws_"+t).value; if(q<=0||q>G.honey[t]+1e-9){ toast("Μη έγκυρη ποσότητα."); return; }
+  const p=wholesalePrice(t); G.honey[t]-=q; money(q*p,"Χονδρική μελιού"); addLog(`Πούλησες ${kg(q)} ${HONEY[t].name} χύμα προς ${eur(p)}/κιλό: ${eur(q*p)}.`,"g"); step("sell"); render();
+}
+function actWholesaleCont(t){
+  const q=G.honeyCont[t]; if(q<=0) return;
+  addLog(`Ο τυποποιητής έκανε ανάλυση και απέρριψε ${kg(q)} ${HONEY[t].name} λόγω καταλοίπων. Πούλησες τελικά για βιομηχανική χρήση στο 1 €/κιλό.`,"r");
+  G.honeyCont[t]=0; money(q*1,"Μέλι βιομηχανικής χρήσης"); G.rep=clamp(G.rep-3,0,100); render();
+}
+function actMarket(){
+  if(G.day%7!==5){ toast("Η λαϊκή γίνεται κάθε Σάββατο."); return; }
+  const stock=HT.reduce((s,t)=>s+G.jarsFull[t]+G.jarsCont[t],0); if(stock<1){ toast("Δεν έχεις γεμάτα βάζα."); return; }
+  if(!useHours(6)) return; money(-15,"Τέλος πάγκου λαϊκής");
+  let demand=Math.floor(6 + G.rep*0.25 + rnd(0,10)); let sold=0, inc=0; const by={};
+  while(demand-->0){
+    const avail=HT.filter(t=>G.jarsFull[t]+G.jarsCont[t]>0); if(!avail.length) break;
+    const t=avail[Math.floor(Math.random()*avail.length)];
+    if(G.jarsFull[t]>0) G.jarsFull[t]--; else G.jarsCont[t]--;
+    const p=HONEY[t].retail*(0.95+G.rep/400); inc+=p; sold++; by[t]=(by[t]||0)+1;
+  }
+  money(inc,"Λαϊκή αγορά"); G.rep=clamp(G.rep+sold*0.3,0,100); G.stats.jarsSold+=sold;
+  addLog(`Λαϊκή: πούλησες ${sold} βάζα (${Object.entries(by).map(([t,n])=>HONEY[t].name+" "+n).join(", ")}) για ${eur(inc)}.`,"g");
+  if(HT.some(t=>G.jarsCont[t]>0) && chance(0.1)){ money(-300,"Πρόστιμο ελέγχου"); G.rep=clamp(G.rep-20,0,100); addLog("Έλεγχος αγοράς βρήκε κατάλοιπα σε βάζο σου: πρόστιμο 300 € και μεγάλη πτώση φήμης.","r",true); }
+  step("sell"); render();
+}
+function actOrder(id, acc){
+  const o=G.orders.find(x=>x.id===id); if(!o) return;
+  if(!acc){ G.orders.splice(G.orders.indexOf(o),1); render(); return; }
+  if(!o.accepted){ o.accepted=true; addLog(`Αποδέχτηκες παραγγελία: ${o.n} βάζα ${HONEY[o.type].name} για «${o.who}».`,"g"); render(); return; }
+  if(G.jarsFull[o.type]<o.n){ toast(`Χρειάζεσαι ${o.n} γεμάτα βάζα ${HONEY[o.type].name} (χωρίς κατάλοιπα).`); return; }
+  if(!useHours(1)) return; G.jarsFull[o.type]-=o.n; money(o.n*o.price,"Παραγγελίες πελατών"); G.rep=clamp(G.rep+5,0,100); G.stats.jarsSold+=o.n;
+  G.orders.splice(G.orders.indexOf(o),1); addLog(`Παρέδωσες την παραγγελία στο «${o.who}»: ${eur(o.n*o.price)}.`,"g"); step("sell"); render();
+}
+function actBuy(id){
+  const it=SHOP.find(s=>s.id===id); if(G.money<it.price){ toast("Δεν φτάνουν τα χρήματα."); return; }
+  if(id==="extractor"){ if(G.extractor==="electric") return; G.extractor="electric"; }
+  else if(id==="nuc"){ const n=newHive(G.nextId++,{strength:5,brood:2.5,stores:4,varroa:0.8,qage:0,q:rnd(0.95,1.1),registered:false}); G.hives.push(n); addLog(`Νέα ${n.name} στο μελισσοκομείο. Θυμήσου να τη δηλώσεις στο μητρώο.`,"g"); }
+  else if(id==="queen"){ G.pending.push({kind:"queen",day:G.day+3,n:1}); addLog("Παραγγελία βασίλισσας: παράδοση σε 3 ημέρες.","g"); }
+  else if(id==="sugar") G.inv.sugar+=10;
+  else if(id==="oxalic") G.inv.oxalic+=5;
+  else if(id==="jars") G.inv.jars+=24;
+  else if(id==="trap"){ const doy=doyOf(G.day); G.trapUntil=G.day+(365-doy); }
+  else G.inv[id]++;
+  money(-it.price, "Αγορές εξοπλισμού και υλικών"); render();
+}
+function actRegister(){
+  if(!useHours(1)) return;
+  const alive=G.hives.filter(h=>h.alive);
+  alive.forEach(h=>h.registered=true); G.registeredCount=alive.length;
+  addLog(`Ενημέρωσες τη δήλωση στο μελισσοκομικό μητρώο: ${alive.length} κυψέλες.`,"g"); render();
+}
+
+/* ---------------- log/toast/modal ---------------- */
+function addLog(text, lvl="g", pause=false){
+  G.log.unshift({d:G.day, text, lvl}); if(G.log.length>120) G.log.pop();
+  if(pause && G.speed>0){ G.speed=0; G.log[0].text += " (παύση)"; }
+  renderLog(); renderHeader();
+}
+let toastTimer=null;
+function toast(t){
+  let el=$("toast"); if(!el){ el=document.createElement("div"); el.id="toast"; el.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3b2a12;color:#fdf3d7;padding:9px 16px;border-radius:8px;z-index:20;font-size:13.5px;box-shadow:0 4px 18px rgba(0,0,0,.3)"; document.body.appendChild(el); }
+  el.textContent=t; el.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",2800);
+}
+function openModal(html){ $("modal").innerHTML=html; $("modalBg").style.display="flex"; }
+function closeModal(){ $("modalBg").style.display="none"; }
+
+/* ---------------- rendering ---------------- */
+function hiveStatus(h){
+  if(!h.alive) return "k";
+  const k=h.known; if(!k || G.day-k.day>14) return "u";
+  const bad = k.symptoms.some(s=>/σηψιγονία|τρυπημένα|ορφάνια|κηφηνόγονος|παραμορφωμένα/.test(s)) || k.stores<3 || k.strength<4;
+  if(bad) return "r";
+  if(k.symptoms.length || k.stores<8 || (h.varroaKnown && h.varroaKnown.v>3)) return "y";
+  return "g";
+}
+const STC = {g:"#4f8a3a", y:"#e0b400", r:"#c0392b", u:"#9a9a9a", k:"#444"};
+
+function renderApiary(){
+  const svg=$("apiary"); const doy=doyOf(G.day); const winter=isWinter(doy);
+  const grass = winter ? "#b9c79a" : (doy>180&&doy<260) ? "#d6d58f" : "#cfe3a8";
+  let s=`<rect width="900" height="640" fill="${grass}"/>`;
+  s+=`<path d="M0 560 C 200 520, 380 600, 560 560 S 820 520, 900 540 L900 640 L0 640Z" fill="#c9b48a" opacity=".6"/>`;
+  s+=`<rect x="40" y="470" width="120" height="80" fill="#a7824e" stroke="#6b4e25"/><polygon points="30,470 100,430 170,470" fill="#8a3c22"/><text x="100" y="520" font-size="13" text-anchor="middle" fill="#fff">Αποθήκη</text>`;
+  const trees=[[780,80],[840,150],[60,90],[820,330],[730,500],[120,250]];
+  for(const [x,y] of trees){ s+=`<circle cx="${x}" cy="${y+28}" r="6" fill="#6b4e25"/><circle cx="${x}" cy="${y}" r="34" fill="${winter?"#5f7d55":"#3f7a3a"}"/><circle cx="${x-12}" cy="${y-10}" r="18" fill="${winter?"#6e8c62":"#4f8f45"}"/>`; }
+  if(flowOf("anthon",doy)>0.1) for(let i=0;i<40;i++){ const x=(i*97)%880+10, y=(i*53)%560+20; s+=`<circle cx="${x}" cy="${y}" r="3" fill="${["#fff","#f7e04b","#e66fb0","#9b7be0"][i%4]}"/>`; }
+  const n=G.hives.length, cols = n<=5?5:n<=12?6:8, sc = n<=12?1.5:1.1;
+  const dx=82*sc, dy=125*sc, rows=Math.ceil(n/cols)||1;
+  const x0 = 470 - (Math.min(n,cols)*dx)/2 + 10, y0 = 330 - rows*dy/2 + 20;
+  G.hives.forEach((h,i)=>{
+    const x=x0+(i%cols)*dx, y=y0+Math.floor(i/cols)*dy; const st=hiveStatus(h); const sel=ui.sel===h.id;
+    s+=`<g class="hive" onclick="selHive(${h.id})" transform="translate(${x},${y}) scale(${sc})">`;
+    s+=`<ellipse cx="30" cy="78" rx="38" ry="9" fill="rgba(0,0,0,.18)"/>`;
+    s+=`<rect x="-6" y="70" width="72" height="8" fill="#7a5a2e"/>`;
+    const H=34+h.supers*12;
+    s+=`<rect class="box" x="0" y="${70-H}" width="60" height="${H}" rx="2" fill="${h.alive?"#f2d48a":"#c9c1ad"}" stroke="#7a5a2e" stroke-width="2"/>`;
+    for(let k=0;k<h.supers;k++) s+=`<line x1="0" x2="60" y1="${70-34-k*12}" y2="${70-34-k*12}" stroke="#7a5a2e" stroke-width="1.5"/>`;
+    s+=`<rect x="-4" y="${64-H}" width="68" height="8" rx="2" fill="#9b6f35"/>`;
+    s+=`<rect x="20" y="64" width="20" height="4" fill="#3b2a12"/>`;
+    s+=`<circle cx="62" cy="${62-H}" r="9" fill="${STC[st]}" stroke="#fff" stroke-width="2"/>`;
+    if(h.treat) s+=`<text x="-2" y="${60-H}" font-size="13">💊</text>`;
+    if(h.entrance) s+=`<rect x="26" y="64" width="8" height="4" fill="#f2d48a"/>`;
+    if(sel) s+=`<rect x="-10" y="${56-H}" width="82" height="${H+36}" rx="6" fill="none" stroke="#b56a00" stroke-width="3" stroke-dasharray="6 4"/>`;
+    s+=`<text x="30" y="98" font-size="13" text-anchor="middle" fill="#2b2418" font-weight="600">${esc(h.name.replace("Κυψέλη ","#"))}</text>`;
+    if(h.alive && !winter && G.speed>0){ const n=Math.min(6,Math.floor(h.strength/3)); for(let b=0;b<n;b++){ s+=`<circle r="2.2" fill="#2b1a00"><animateMotion dur="${2+b*0.7}s" repeatCount="indefinite" path="M30 66 q ${-40+b*15} ${-50-b*10} ${-20+b*12} ${-90}"/></circle>`; } }
+    s+=`</g>`;
+  });
+  if(G.wasp>0.3) s+=`<text x="880" y="40" font-size="13" text-anchor="end" fill="#8a1f13">⚠ Πίεση από σφήκες${G.day<=G.trapUntil?" (παγίδες ενεργές)":""}</text>`;
+  svg.innerHTML=s;
+  const alive=G.hives.filter(h=>h.alive).length;
+  const fl=HT.filter(t=>flowOf(t,doy)>0.05).map(t=>HONEY[t].name);
+  $("apiarySub").textContent = `${alive} ζωντανά μελίσσια · ${fl.length?"Ανθοφορία: "+fl.join(", "):"Χωρίς σημαντική ανθοφορία"}`;
+}
+
+function renderHeader(){
+  if(!G) return;
+  $("hDate").textContent=dateStr(G.day);
+  const D=DIFF[G.diff];
+  $("hHours").textContent=`${fmt(G.hoursLeft,1)} / ${D.hours}`;
+  $("hHoursBar").style.width=(G.hoursLeft/D.hours*100)+"%";
+  $("hMoney").textContent=eur(Math.round(G.money)); $("hMoney").style.color=G.money<0?"#ff8a7a":"";
+  const l=G.ledger[monthKey(G.day)]||{inc:0,exp:0};
+  $("hMonth").textContent=`+${eur(Math.round(l.inc))} / −${eur(Math.round(l.exp))}`;
+  $("hRep").textContent=fmt(G.rep)+"/100";
+  $("hLevel").textContent = G.level===1 ? "1 · Ερασιτέχνης" : "2 · Ημι-επαγγελματίας";
+  document.querySelectorAll("#speed button").forEach(b=>b.classList.toggle("on", +b.dataset.s===G.speed));
+}
+function renderLog(){ $("logList").innerHTML=G.log.slice(0,60).map(l=>`<div class="item ${l.lvl}">${esc(l.text)}<br><small>${dateStr(l.d)}</small></div>`).join(""); }
+function renderSide(){
+  const allDone=STEPS.every(([id])=>G.steps[id]);
+  $("guideCard").style.display = allDone ? "none" : "";
+  let cur=false;
+  $("steps").innerHTML=STEPS.map(([id,t])=>{ const d=G.steps[id]; let c=d?"done":""; if(!d&&!cur){c="cur";cur=true;} return `<div class="${c}">${d?"✔":"○"} ${t}</div>`; }).join("");
+  const alive=G.hives.filter(h=>h.alive).length;
+  const w = G.winterCheck===true ? "✔ ολοκληρώθηκε" : `${alive}/5 ζωντανά (έλεγχος 1 Μαρτίου)`;
+  $("goals").innerHTML=`<div class="goal">🍯 Παραγωγή 100 κιλών μελιού: <b>${kg(Math.min(G.totalExtracted,999))}</b><div class="bar"><div style="width:${clamp(G.totalExtracted,0,100)}%"></div></div></div>
+  <div class="goal">❄️ Πέρνα τον πρώτο χειμώνα με 5+ μελίσσια: <b>${w}</b></div>`;
+  // calendar
+  const doy=doyOf(G.day);
+  let c=`<div class="cal">${MONTHS.map(m=>`<div class="m">${m[0]}${m[1]}</div>`).join("")}`;
+  for(const t of HT){ const f=HONEY[t]; c+=`<div class="row" title="${f.name}"><div style="left:${f.start/365*100}%;width:${(f.end-f.start)/365*100}%;background:${f.color}"></div></div>`; }
+  c+=`<div class="now" style="left:${doy/365*100}%"></div></div><div class="callbl">${HT.map(t=>`<span style="color:${HONEY[t].color}">■</span> ${HONEY[t].name}`).join(" &nbsp; ")}</div>`;
+  $("cal").innerHTML=c;
+}
+
+const TABS=[["hive","Κυψέλη"],["store","Αποθήκη"],["sales","Πωλήσεις"],["shop","Κατάστημα"],["reg","Μητρώο"],["fin","Οικονομικά"],["enc","Εγκυκλοπαίδεια"]];
+function renderTabs(){
+  $("tabs").innerHTML=TABS.map(([id,n])=>{ let badge=""; if(id==="sales"){ const k=G.orders.filter(o=>!o.accepted).length; if(k) badge=` (${k})`; } return `<button class="${ui.tab===id?"on":""}" onclick="setTab('${id}')">${n}${badge}</button>`; }).join("");
+  const f={hive:tabHive, store:tabStore, sales:tabSales, shop:tabShop, reg:tabReg, fin:tabFin, enc:tabEnc}[ui.tab];
+  $("tabBody").innerHTML=f();
+}
+function tabHive(){
+  const h=hiveById(ui.sel);
+  if(!h) return `<p class="hint">Κάνε κλικ σε μια κυψέλη στο μελισσοκομείο.</p>`;
+  const nav=`<div class="actions" style="margin:0 0 6px">${G.hives.map(x=>`<button style="padding:2px 7px;${x.id===h.id?"background:var(--honey)":""}" onclick="selHive(${x.id})">${x.name.replace("Κυψέλη ","#")}</button>`).join("")}</div>`;
+  if(!h.alive) return nav+`<h3>${esc(h.name)}</h3><p class="warn">Το μελίσσι είναι νεκρό.</p><div class="actions"><button onclick="actRepopulate(${h.id})">Τι κάνω με την κυψέλη;</button></div>`;
+  const k=h.known; const age = k ? G.day-k.day : null;
+  let html=nav+`<h3>${esc(h.name)} ${h.registered?'<span class="pill g">δηλωμένη</span>':'<span class="pill y">αδήλωτη</span>'}</h3>`;
+  if(!k) html+=`<p class="hint">Δεν έχεις επιθεωρήσει ακόμη αυτή την κυψέλη. Τα στοιχεία της θα φανούν μετά την επιθεώρηση.</p>`;
+  else {
+    html+=`<div class="hint">Επιθεώρηση: ${age===0?"σήμερα":age+" ημέρες πριν"}${age>14?" (τα στοιχεία είναι παλιά)":""}</div>`;
+    const fr=[]; const sN=Math.round(k.strength), bN=Math.round(k.brood);
+    for(let i=0;i<10;i++){ const bees=i<Math.min(10,sN); const br=i<bN; fr.push(`<div title="Πλαίσιο ${i+1}"><i style="height:${bees?100:0}%;background:${bees?"#e8c060":"transparent"}"></i>${br?'<i style="height:45%;background:#c98b3a;bottom:20%"></i>':""}</div>`); }
+    html+=`<div class="small">Γονοφωλιά (κίτρινο: μέλισσες, καφέ: γόνος)</div><div class="frames">${fr.join("")}</div>`;
+    html+=`<div class="kv">
+      <span>Δύναμη</span><b>${fmt(k.strength,1)} πλαίσια με μέλισσες</b>
+      <span>Γόνος</span><b>${fmt(k.brood,1)} πλαίσια</b>
+      <span>Αποθέματα γονοφωλιάς</span><b>${kg(k.stores)}</b>
+      <span>Πατώματα</span><b>${h.supers} (μέλι ${kg(k.sup)} / χωρ. ${h.supers*18} κ.)</b>
+      <span>Βασίλισσα</span><b>${k.queen?"υπάρχει (αυγά)":"δεν βρέθηκαν αυγά"}</b>
+      <span>Βαρρόα</span><b>${h.varroaKnown?fmt(h.varroaKnown.v,1)+"% ("+(G.day-h.varroaKnown.day)+" ημ.)":"δεν έχει μετρηθεί"}</b>
+      <span>Θεραπεία</span><b>${h.treat?({strips:"ταινίες",thymol:"θυμόλη"}[h.treat.kind])+" ("+h.treat.days+" ημ.)":"καμία"}</b>
+    </div>`;
+    if(k.symptoms.length) html+=`<div class="warn">Παρατηρήσεις: ${k.symptoms.join("· ")}</div>`; else html+=`<div class="ok">Δεν παρατηρήθηκε πρόβλημα.</div>`;
+    if(h.varroaKnown && h.varroaKnown.v>3) html+=`<div class="warn">Η βαρρόα είναι πάνω από 3%: χρειάζεται θεραπεία.</div>`;
+    if(h.superCont) html+=`<div class="warn">Το μέλι των πατωμάτων έχει κατάλοιπα θεραπείας.</div>`;
+  }
+  if(h.afbTest==="wait") html+=`<div class="hint">Αναμένεται αποτέλεσμα εργαστηρίου.</div>`;
+  if(h.afbTest==="pos") html+=`<div class="warn"><b>Θετικό σε αμερικανική σηψιγονία.</b> Το σωστό μέτρο είναι το κάψιμο του μελισσιού.</div>`;
+  const inv=G.inv;
+  html+=`<div class="actions">
+    <button class="primary" onclick="actInspect(${h.id})">🔍 Επιθεώρηση (0,4 ώ.)</button>
+    <button onclick="actVarroa(${h.id})">Μέτρηση βαρρόα (0,3 ώ.)</button>
+    <button onclick="openHarvest(${h.id})" ${h.supers===0&&h.stores<1?"disabled":""}>🍯 Τρύγος</button>
+    <button onclick="actSuper(${h.id})">+ Πάτωμα (${inv.super})</button>
+    <button onclick="actRemoveSuper(${h.id})" ${h.supers===0?"disabled":""}>− Πάτωμα</button>
+    <button onclick="actFeed(${h.id})">Τάισμα 5 κ. ζάχαρη (${inv.sugar} κ.)</button>
+    <button onclick="actTreat(${h.id},'oxalic')">Οξαλικό (${inv.oxalic})</button>
+    <button onclick="actTreat(${h.id},'thymol')">Θυμόλη (${inv.thymol})</button>
+    <button onclick="actTreat(${h.id},'strips')">Ταινίες (${inv.strips})</button>
+    <button onclick="actQueen(${h.id})">Νέα βασίλισσα (${inv.queen})</button>
+    <button onclick="actSplit(${h.id})">Διάσπαση (άδειες κυψέλες: ${inv.box})</button>
+    <button onclick="actEntrance(${h.id})">${h.entrance?"Άνοιγμα εισόδου":"Στένωση εισόδου"}</button>
+    <button onclick="actTest(${h.id})" ${h.afbTest==="wait"?"disabled":""}>Εργαστήριο γόνου (35 €)</button>
+    <button class="danger" onclick="actBurn(${h.id})">Κάψιμο</button>
+  </div>`;
+  return html;
+}
+function tabStore(){
+  const un=HT.reduce((s,t)=>s+G.unext[t]+G.unextCont[t],0);
+  const rate=G.extractor==="manual"?25:100;
+  let h=`<h3>Προς εξαγωγή</h3><table><tr><th>Ποικιλία</th><th class="n">Κανονικό</th><th class="n">Με κατάλοιπα</th></tr>${HT.map(t=>`<tr><td>${HONEY[t].name}</td><td class="n">${kg(G.unext[t])}</td><td class="n">${kg(G.unextCont[t])}</td></tr>`).join("")}</table>
+  <div class="actions"><button class="primary" onclick="actExtract()" ${un<0.1?"disabled":""}>Εξαγωγή μελιού (${rate} κ./ώρα)</button></div>
+  <p class="hint">Φυγοκεντρικός: ${G.extractor==="manual"?"χειροκίνητος 4 πλαισίων":"ηλεκτρικός 12 πλαισίων"}.</p>
+  <h3 style="margin-top:12px">Μέλι σε δοχεία (χύμα)</h3><table><tr><th>Ποικιλία</th><th class="n">Κανονικό</th><th class="n">Με κατάλοιπα</th></tr>${HT.map(t=>`<tr><td>${HONEY[t].name}</td><td class="n">${kg(G.honey[t])}</td><td class="n">${kg(G.honeyCont[t])}</td></tr>`).join("")}</table>
+  <h3 style="margin-top:12px">Εμφιάλωση</h3>
+  <div class="actions"><select id="btType">${HT.map(t=>`<option value="${t}">${HONEY[t].name}</option>`).join("")}</select>
+  <input type="number" id="btN" value="24" min="1" style="width:70px"> βάζα <label class="small"><input type="checkbox" id="btCont"> με κατάλοιπα</label>
+  <button onclick="actBottle()">Εμφιάλωση (40 βάζα/ώρα)</button></div>
+  <p class="hint">Άδεια βάζα: ${G.inv.jars}</p>
+  <table><tr><th>Γεμάτα βάζα 1 κιλού</th><th class="n">Κανονικά</th><th class="n">Με κατάλοιπα</th></tr>${HT.map(t=>`<tr><td>${HONEY[t].name}</td><td class="n">${G.jarsFull[t]}</td><td class="n">${G.jarsCont[t]}</td></tr>`).join("")}</table>
+  <h3 style="margin-top:12px">Υλικά</h3><div class="kv"><span>Κερί</span><b>${kg(G.wax)}</b><span>Πατώματα</span><b>${G.inv.super}</b><span>Άδειες κυψέλες</span><b>${G.inv.box}</b><span>Βασίλισσες</span><b>${G.inv.queen}</b><span>Ζάχαρη</span><b>${G.inv.sugar} κ.</b><span>Οξαλικό / Θυμόλη / Ταινίες</span><b>${G.inv.oxalic} / ${G.inv.thymol} / ${G.inv.strips}</b></div>
+  <p class="hint">Το κερί θα αξιοποιηθεί στην επόμενη έκδοση (πώληση, κηρήθρες, κεριά).</p>`;
+  return h;
+}
+function tabSales(){
+  let h=`<h3>Χονδρική σε τυποποιητές</h3><p class="hint">Πληρωμή αμέσως. Τιμές αυτού του μήνα${G.importShock>0?" (πιεσμένες από εισαγόμενο μέλι)":""}.</p>
+  <table><tr><th>Ποικιλία</th><th class="n">€/κιλό</th><th class="n">Διαθέσιμο</th><th></th></tr>${HT.map(t=>`<tr><td>${HONEY[t].name}</td><td class="n">${fmt(wholesalePrice(t),2)}</td><td class="n">${kg(G.honey[t])}</td><td><input type="number" id="ws_${t}" value="${Math.floor(G.honey[t])}" min="0" style="width:60px"> <button onclick="actWholesale('${t}')" ${G.honey[t]<0.5?"disabled":""}>Πώληση</button></td></tr>`).join("")}</table>`;
+  if(HT.some(t=>G.honeyCont[t]>0)) h+=`<div class="warn">Έχεις μέλι με κατάλοιπα. Ο τυποποιητής κάνει ανάλυση: ${HT.filter(t=>G.honeyCont[t]>0).map(t=>`<button onclick="actWholesaleCont('${t}')">${HONEY[t].name} ${kg(G.honeyCont[t])}</button>`).join(" ")}</div>`;
+  const sat=G.day%7===5;
+  h+=`<h3 style="margin-top:12px">Λαϊκή αγορά (κάθε Σάββατο)</h3><p class="hint">6 ώρες εργασίας, πάγκος 15 €. Τιμή βάζου περίπου: ${HT.map(t=>HONEY[t].name+" "+eur(HONEY[t].retail*(0.95+G.rep/400))).join(", ")}. Περισσότερη φήμη φέρνει περισσότερους πελάτες.</p>
+  <div class="actions"><button class="primary" onclick="actMarket()" ${sat?"":"disabled"}>${sat?"Πήγαινε στη λαϊκή σήμερα":"Η επόμενη λαϊκή είναι το Σάββατο"}</button></div>
+  <h3 style="margin-top:12px">Παραγγελίες πελατών</h3>`;
+  if(!G.orders.length) h+=`<p class="hint">Καμία παραγγελία αυτή τη στιγμή.</p>`;
+  for(const o of G.orders){
+    h+=`<div class="card" style="padding:7px 9px;margin-bottom:6px"><b>${esc(o.who)}</b><br>${o.n} βάζα ${HONEY[o.type].name} × ${eur(o.price)} = <b>${eur(o.n*o.price)}</b><br><span class="small">${o.accepted?"Παράδοση έως: "+dateStr(o.deadline):"Η προσφορά λήγει σε "+(o.expire-G.day)+" ημέρες"}</span>
+    <div class="actions">${o.accepted?`<button class="primary" onclick="actOrder(${o.id},true)">Παράδοση (1 ώ.)</button>`:`<button class="primary" onclick="actOrder(${o.id},true)">Αποδοχή</button><button onclick="actOrder(${o.id},false)">Απόρριψη</button>`}</div></div>`;
+  }
+  return h;
+}
+function tabShop(){
+  return `<h3>Κατάστημα μελισσοκομικών</h3><table>${SHOP.map(s=>{ const own = s.once && G.extractor==="electric"; return `<tr><td>${s.name}<br><span class="small" style="color:var(--muted)">${s.hint}</span></td><td class="n">${eur(s.price)}</td><td><button onclick="actBuy('${s.id}')" ${own||G.money<s.price?"disabled":""}>${own?"Το έχεις":"Αγορά"}</button></td></tr>`; }).join("")}</table>
+  ${G.day<=G.trapUntil?'<p class="ok">Οι παγίδες σφηκών είναι ενεργές.</p>':""}`;
+}
+function tabReg(){
+  const alive=G.hives.filter(h=>h.alive);
+  const unreg=alive.filter(h=>!h.registered).length;
+  return `<h3>Μελισσοκομικό μητρώο και ασφάλιση</h3>
+  <div class="kv"><span>Ζωντανά μελίσσια</span><b>${alive.length}</b><span>Δηλωμένες κυψέλες</span><b>${G.registeredCount}</b><span>Αδήλωτες</span><b>${unreg}</b></div>
+  ${unreg?`<div class="warn">Έχεις ${unreg} αδήλωτες κυψέλες: δεν καλύπτονται από ασφάλιση ούτε παίρνουν ενίσχυση.</div>`:'<div class="ok">Όλες οι κυψέλες είναι δηλωμένες.</div>'}
+  <div class="actions"><button class="primary" onclick="actRegister()">Ενημέρωση δήλωσης (1 ώρα)</button></div>
+  <h3 style="margin-top:12px">Τι καλύπτεται</h3>
+  <p class="small">Φυσικές καταστροφές (π.χ. πυρκαγιά) και αμερικανική σηψιγονία. Αποζημίωση: 59 € ανά μελίσσι + 32 € ανά κυψέλη (μονώροφη κυψέλη χωρίς πάτωμα: 60%). Πληρωμή περίπου 2 μήνες μετά.</p>
+  <h3>Ενισχύσεις</h3><p class="small">Ενίσχυση 5 € ανά δηλωμένη κυψέλη κάθε Νοέμβριο. Η ενίσχυση νομαδικής μελισσοκομίας (από 110 κυψέλες) έρχεται σε επόμενη έκδοση.</p>
+  ${G.pending.filter(p=>p.kind==="pay").map(p=>`<div class="hint">Αναμένεται: ${esc(p.label)} ${eur(p.amount)} στις ${dateStr(p.day)}</div>`).join("")}
+  <p class="hint">Τα ποσά βασίζονται σε πραγματικές πληρωμές του ΕΛΓΑ και του Στρατηγικού Σχεδίου ΚΑΠ, απλοποιημένα για το παιχνίδι.</p>`;
+}
+function tabFin(){
+  const keys=Object.keys(G.ledger).sort().reverse().slice(0,12);
+  let h=`<h3>Οικονομικά ανά μήνα</h3><table><tr><th>Μήνας</th><th class="n">Έσοδα</th><th class="n">Έξοδα</th><th class="n">Αποτέλεσμα</th></tr>`;
+  for(const k of keys){ const l=G.ledger[k]; const [y,m]=k.split("-"); h+=`<tr><td>${MONTHS[+m-1]} έτ.${y}</td><td class="n">${eur(Math.round(l.inc))}</td><td class="n">${eur(Math.round(l.exp))}</td><td class="n" style="color:${l.inc-l.exp<0?"#c0392b":"#2f5f20"}">${eur(Math.round(l.inc-l.exp))}</td></tr>`; }
+  h+=`</table>`;
+  const cur=G.ledger[monthKey(G.day)];
+  if(cur){ h+=`<h3 style="margin-top:12px">Ανάλυση τρέχοντος μήνα</h3><table>${Object.entries(cur.items).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n" style="color:${v<0?"#c0392b":"#2f5f20"}">${eur(Math.round(v*100)/100)}</td></tr>`).join("")}</table>`; }
+  h+=`<h3 style="margin-top:12px">Στατιστικά</h3><div class="kv"><span>Συνολική εξαγωγή μελιού</span><b>${kg(G.totalExtracted)}</b><span>Βάζα που πουλήθηκαν</span><b>${G.stats.jarsSold}</b><span>Σμηνουργίες</span><b>${G.stats.swarms}</b><span>Απώλειες μελισσιών</span><b>${G.stats.deaths}</b></div>`;
+  return h;
+}
+function tabEnc(){ return `<h3>Εγκυκλοπαίδεια μελισσοκομίας</h3>`+ENCYCLO.map(([t,d])=>`<details style="margin:5px 0"><summary><b>${t}</b></summary><p class="small">${d}</p></details>`).join(""); }
+
+function render(){ if(!G) return; renderHeader(); renderApiary(); renderTabs(); renderSide(); }
+function setTab(t){ ui.tab=t; renderTabs(); }
+function selHive(id){ ui.sel=id; ui.tab="hive"; render(); }
+
+/* ---------------- save/load ---------------- */
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(G)); }catch(e){} }
+function load(){ try{ const s=localStorage.getItem(SAVE_KEY); if(s){ G=JSON.parse(s); G.speed=0; return true; } }catch(e){} return false; }
+function exportSave(){ const b=new Blob([JSON.stringify(G)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`gnb_save_etos${yearOf(G.day)}.json`; a.click(); }
+function importSave(ev){ const f=ev.target.files[0]; if(!f) return; f.text().then(t=>{ try{ G=JSON.parse(t); G.speed=0; ui.sel=G.hives[0]?.id??null; closeModal(); render(); toast("Η αποθήκευση φορτώθηκε."); }catch(e){ toast("Μη έγκυρο αρχείο."); } }); }
+
+function showMenu(){
+  if(G) G.speed=0; renderHeader();
+  openModal(`<h2>Μενού</h2><div class="actions" style="flex-direction:column;align-items:stretch">
+  ${G?`<button class="primary" onclick="closeModal()">Συνέχεια παιχνιδιού</button><button onclick="save();toast('Αποθηκεύτηκε.')">Αποθήκευση τώρα</button><button onclick="exportSave()">Εξαγωγή αποθήκευσης σε αρχείο</button>`:""}
+  <label class="small" style="padding:6px 0">Εισαγωγή αποθήκευσης από αρχείο: <input type="file" accept=".json" onchange="importSave(event)"></label>
+  <button onclick="showNewGame()">Νέο παιχνίδι</button><button onclick="showHelp()">Πώς παίζεται</button></div>
+  <p class="hint">Greek Nomad Beekeeping v${VERSION} · πρωτότυπο επιπέδου 1. Το παιχνίδι αποθηκεύεται αυτόματα κάθε εβδομάδα στον φυλλομετρητή.</p>`);
+}
+function showNewGame(){
+  openModal(`<h2>Νέο παιχνίδι</h2><p>Ξεκινάς ως ερασιτέχνης μελισσοκόμος στο Μαντούδι Ευβοίας με 5 κυψέλες, 5 πατώματα και έναν χειροκίνητο φυγοκεντρικό. Διάλεξε δυσκολία:</p>
+  <div class="diff">${Object.entries(DIFF).map(([k,d])=>`<button onclick="startGame('${k}')"><b>${d.name}</b><small>Κεφάλαιο ${eur(d.money)} · ${d.hours} ώρες εργασίας/ημέρα · ${k==="easy"?"λιγότερες απειλές, χωρίς πυρκαγιές":k==="normal"?"ισορροπημένο":"περισσότερες απειλές και πυρκαγιές"}</small></button>`).join("")}</div>`);
+}
+function startGame(k){ newGame(k); closeModal(); render(); showHelp(); }
+function showHelp(){
+  openModal(`<h2>Πώς παίζεται</h2>
+  <p><b>Στόχος επιπέδου 1:</b> να παράγεις 100 κιλά μέλι και να περάσεις τον πρώτο χειμώνα με τουλάχιστον 5 ζωντανά μελίσσια.</p>
+  <ul class="small">
+  <li><b>Χρόνος:</b> τρέχει συνεχώς (1 ημέρα = 10 δευτ. σε x1). Πάτα Space για παύση. Σε σημαντικά γεγονότα μπαίνει μόνος του σε παύση.</li>
+  <li><b>Ώρες εργασίας:</b> κάθε ημέρα έχεις περιορισμένες ώρες. Επιθεωρήσεις, τρύγος, εξαγωγή και λαϊκή κοστίζουν χρόνο.</li>
+  <li><b>Επιθεώρηση:</b> βλέπεις την κατάσταση μιας κυψέλης μόνο όταν την ανοίξεις. Το χρωματιστό σημάδι δείχνει τι είδες την τελευταία φορά.</li>
+  <li><b>Πατώματα:</b> πρόσθεσέ τα πριν την ανθοφορία. Δίνουν χώρο για μέλι και μειώνουν τη σμηνουργία.</li>
+  <li><b>Τρύγος:</b> πόσο μέλι παίρνεις είναι η μεγάλη απόφαση: άφησε αποθέματα για τον χειμώνα.</li>
+  <li><b>Βαρρόα:</b> μέτρα τη συχνά. Οι ταινίες δεν μπαίνουν με μέλι στα πατώματα.</li>
+  <li><b>Πωλήσεις:</b> χύμα στη χονδρική (γρήγορα, φθηνά), σε βάζα στη λαϊκή κάθε Σάββατο ή σε παραγγελίες πελατών (ακριβότερα).</li>
+  <li><b>Μητρώο:</b> δήλωσε κάθε νέα κυψέλη για να καλύπτεται από την ασφάλιση.</li></ul>
+  <div class="actions"><button class="primary" onclick="closeModal()">Ξεκινάμε</button></div>`);
+}
+
+/* ---------------- main loop ---------------- */
+let last=performance.now(), acc=0, renderAcc=0;
+function loop(now){
+  const dt=Math.min(200, now-last); last=now;
+  if(G && G.speed>0 && $("modalBg").style.display!=="flex"){
+    acc += dt*G.speed;
+    let ticked=false;
+    while(acc>=DAY_MS){ acc-=DAY_MS; simDay(); ticked=true; }
+    if(ticked) render();
+  }
+  requestAnimationFrame(loop);
+}
+document.querySelectorAll("#speed button").forEach(b=>b.onclick=()=>{ if(!G) return; G.speed=+b.dataset.s; if(G.speed>0) step("time"); render(); });
+document.addEventListener("keydown",e=>{ if(e.code==="Space" && G && e.target.tagName!=="INPUT"){ e.preventDefault(); G.speed = G.speed>0?0:1; if(G.speed) step("time"); render(); }});
+$("btnMenu").onclick=showMenu;
+if(load()){ ui.sel=G.hives[0]?.id??null; render(); addLog("Η αποθηκευμένη πρόοδος φορτώθηκε.","g"); }
+else showNewGame();
+requestAnimationFrame(loop);
+// για αυτόματες δοκιμές
+window.__gnb = {get G(){return G}, simDay, newGame};
+</script>
+</body>
+</html>
